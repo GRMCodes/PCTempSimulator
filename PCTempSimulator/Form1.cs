@@ -5,32 +5,36 @@ namespace PCTempSimulator
     public partial class Form1 : Form
     {
         private int contador = 0;
-        private DateTime ultimaEvaluacion = DateTime.Now;
         private readonly Random random = new Random();
         private readonly string filePath = Path.Combine(AppContext.BaseDirectory, "logTemperaturas.txt");
              
         public Form1()
         {
             InitializeComponent();
-        }
 
-        // Random: escoge una temperatura, la muestra en la caja y la evalua
-        private void button1_Click(object sender, EventArgs e)
+            if (File.Exists(filePath))
+            {
+                File.Delete(filePath);
+            }
+        }
+        
+        // Sensor Random: escoge una temperatura, la muestra en la caja y la evalua
+        private void randomTemp_Click(object sender, EventArgs e)
         {
             numericUpDown1.Value = random.Next(0, 151);   // 0 to 150
-            EvaluarValor(numericUpDown1.Value);
+            Resultado r = Controlador.Evaluar(numericUpDown1.Value);
+            Indicadores(r);
         }
 
-        // Evaluar: evalua el numero en la caja
-        private void button2_Click(object sender, EventArgs e)
+        // Sensor: simula la lectura de un sensor, la muestra en la caja y la evalua
+        private void evaluarTemp_Click(object sender, EventArgs e)
         {
-            EvaluarValor(numericUpDown1.Value);
+            Resultado r = Controlador.Evaluar(numericUpDown1.Value);
+            Indicadores(r);
         }
 
-        private void EvaluarValor(decimal temp)
+        private void Indicadores(Resultado r)
         {
-            var r = Controlador.Evaluar(temp);   // 'var' porque Resultado se accede desde Controlador
-
             // Estado
             label3.Text = r.Mensaje;
             label3.ForeColor = r.Estado switch
@@ -45,7 +49,7 @@ namespace PCTempSimulator
             label2.Text = $"Velocidad del ventilador: {r.Velocidad}%";
             progressBar1.Value = r.Velocidad;
 
-            if (listView1.Items.Count >= 10) 
+            if (listView1.Items.Count == 10) 
             {
                 var records = listView1.Items.Cast<ListViewItem>().
                     Select(item => string.Join(" | ",
@@ -58,14 +62,14 @@ namespace PCTempSimulator
 
             // Filas de Tabla
             contador++;
-            TimeSpan duracion = DateTime.Now - ultimaEvaluacion;
-            ultimaEvaluacion = DateTime.Now;
+            
+            int minutos = r.Alerta ? random.Next(1, 6) : random.Next(6, 61); // 1 a 5 minutos if alert, pues 6 a 60 minutos
 
             var fila = new ListViewItem(contador.ToString());
-            fila.SubItems.Add($"{temp} °C");
+            fila.SubItems.Add($"{r.Temperatura} °C");
             fila.SubItems.Add(r.Estado);
             fila.SubItems.Add($"{r.Velocidad}%");
-            fila.SubItems.Add($"{duracion.TotalSeconds:F1} s");
+            fila.SubItems.Add($"{minutos} min");
             fila.SubItems.Add(r.Alerta ? "Sí" : "No");
             fila.SubItems.Add(DateTime.Now.ToString("MM/dd/yyyy"));
             listView1.Items.Add(fila);
@@ -73,7 +77,7 @@ namespace PCTempSimulator
             // Popup
             if (r.Alerta)
             {
-                MessageBox.Show($"Temperatura crítica: {temp} °C\nVentilador al 100%.",
+                MessageBox.Show($"Temperatura crítica: {r.Temperatura} °C\nVentilador al 100%.",
                     "ALERTA", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }

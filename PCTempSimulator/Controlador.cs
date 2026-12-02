@@ -46,13 +46,14 @@ namespace PCTempSimulator
             return r;
         }
 
-        public class Resultado
-        {
-            public decimal Temperatura { get; set; }
-            public int Velocidad { get; set; }
-            public string Estado { get; set; } = "";
-            public bool Alerta { get; set; }
-            public string Mensaje { get; set; } = "";
-        }
+   
+    }
+    public class Resultado
+    {
+        public decimal Temperatura { get; set; }
+        public int Velocidad { get; set; }
+        public string Estado { get; set; } = "";
+        public bool Alerta { get; set; }
+        public string Mensaje { get; set; } = "";
     }
 }
